@@ -13,8 +13,13 @@ variable "project_name" {
   }
 }
 
+variable "github_name" {
+  description = "GitHub name allowed to assume OIDC roles."
+  type        = string
+}
+
 variable "github_repo" {
-  description = "GitHub repository in 'owner/repo' format allowed to assume OIDC roles."
+  description = "GitHub repository allowed to assume OIDC roles."
   type        = string
 }
 

@@ -1,6 +1,7 @@
 # Copy this file to terraform.tfvars (which is gitignored) and fill in your email.
 aws_region         = ""
 project_name       = ""
+github_name        = ""
 github_repo        = ""
 budget_limit_usd   = ""
 budget_alert_email = ""
