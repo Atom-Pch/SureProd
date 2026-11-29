@@ -51,16 +51,18 @@ jobs:
     name: Verify AWS OIDC Auth
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'pull_request' }}
+    env:
+      AWS_PLAN_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
     steps:
       - name: Configure AWS credentials via OIDC
-        if: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
+        if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
           aws-region: us-east-2
 
       - name: Verify assumed identity (without printing Account ID in public logs)
-        if: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
+        if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
         run: |
           aws sts get-caller-identity --query "contains(Arn, 'sureprod-github-actions-plan')" --output text | grep -qx "True"
           echo "OIDC authentication verified."
