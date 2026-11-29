@@ -7,7 +7,7 @@ variable "project_name" {
   description = "Short lowercase project identifier used as a naming prefix."
   type        = string
 
-  validation { 
+  validation {
     condition     = can(regex("^[a-z0-9-]+$", var.project_name))
     error_message = "project_name must contain only lowercase letters, numbers, and hyphens."
   }
