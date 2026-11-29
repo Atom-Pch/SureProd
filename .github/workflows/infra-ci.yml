@@ -1,0 +1,66 @@
+name: Infra CI
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra-ci.yml"
+  push:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  validate-and-scan:
+    name: OpenTofu Validate & Trivy IaC Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.12.0
+
+      - name: Check formatting
+        run: tofu fmt -check -recursive infra/
+
+      - name: Validate infra/bootstrap
+        working-directory: infra/bootstrap
+        run: |
+          tofu init -backend=false
+          tofu validate
+
+      - name: Run Trivy IaC scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: infra/
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+
+  verify-aws-oidc:
+    name: Verify AWS OIDC Auth
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'pull_request' }}
+    steps:
+      - name: Configure AWS credentials via OIDC
+        if: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Verify assumed identity (without printing Account ID in public logs)
+        if: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
+        run: |
+          aws sts get-caller-identity --query "contains(Arn, 'sureprod-github-actions-plan')" --output text | grep -qx "True"
+          echo "OIDC authentication verified."
