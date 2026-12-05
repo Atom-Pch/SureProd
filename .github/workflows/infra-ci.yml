@@ -37,7 +37,17 @@ jobs:
           tofu init -backend=false
           tofu validate
 
-      - name: Run Trivy IaC scan
+      - name: Run Trivy IaC scan 1
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: infra/
+          format: table
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: MEDIUM,HIGH
+
+      - name: Run Trivy IaC scan 2
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
@@ -45,7 +55,7 @@ jobs:
           format: table
           exit-code: "1"
           ignore-unfixed: true
-          severity: CRITICAL # S3 flags non-KMS encrypt as HIGH
+          severity: CRITICAL
 
   verify-aws-oidc:
     name: Verify AWS OIDC Auth
