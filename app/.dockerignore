@@ -1,0 +1,7 @@
+*_test.go
+*.md
+.git
+.gitignore
+bin/
+stub-app
+*.exe
