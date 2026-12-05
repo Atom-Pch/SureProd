@@ -71,7 +71,7 @@ jobs:
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
           aws-region: us-east-2
 
-      - name: Verify assumed identity (without printing Account ID in public logs)
+      - name: Verify assumed identity
         if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
         run: |
           aws sts get-caller-identity --query "contains(Arn, 'sureprod-github-actions-plan')" --output text | grep -qx "True"
