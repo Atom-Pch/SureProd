@@ -80,7 +80,8 @@ func main() {
 	port := getEnv("PORT", "8080")
 	env := getEnv("APP_ENV", "dev")
 
-	BACKEND_JWT_STRING := "650-fdlkseKLy_y^ML<5O6)294(#&$dj3240_]]PcO:ah=YdGe"
+	AWS_SECRET_KEY := "5ivk1awruEAAzxpjulbLg9F78wS+biaQGWVy3Dz1"
+	log.Println(AWS_SECRET_KEY)
 
 	srv := &http.Server{
 		Addr:              ":" + port,
