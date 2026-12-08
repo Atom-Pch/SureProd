@@ -1,0 +1,54 @@
+name: K8s Manifest & Policy Validation
+
+on:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - ".github/workflows/k8s-validate.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "k8s/**"
+      - ".github/workflows/k8s-validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kustomize-kyverno-trivy:
+    name: Kustomize Build, Kyverno CLI & Trivy K8s Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Render Kustomize overlays
+        run: |
+          mkdir -p /tmp/rendered
+          kubectl kustomize k8s/apps/stub-app/overlays/dev > /tmp/rendered/stub-app-dev.yaml
+          kubectl kustomize k8s/platform/kyverno-policies > /tmp/rendered/kyverno-policies.yaml
+          echo "Kustomize builds succeeded."
+
+      - name: Install Kyverno CLI
+        uses: kyverno/action-install-cli@v0.2.0
+        with:
+          release: v1.13.4
+
+      - name: Validate stub-app manifests against Kyverno pod security policies
+        run: |
+          kyverno apply \
+            k8s/platform/kyverno-policies/require-non-root.yaml \
+            k8s/platform/kyverno-policies/require-readonly-rootfs.yaml \
+            --resource /tmp/rendered/stub-app-dev.yaml
+
+      - name: Run Trivy K8s misconfiguration scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: /tmp/rendered/stub-app-dev.yaml
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL

@@ -1,0 +1,48 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-non-root-and-drop-caps
+  annotations:
+    policies.kyverno.io/title: Require Non-Root and Drop All Capabilities
+    policies.kyverno.io/category: Pod Security Standards (Restricted)
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Enforces non-root execution, disallows privilege escalation, and requires
+      dropping all Linux capabilities for workloads in the stub-app namespace.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: check-pod-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - stub-app
+      validate:
+        message: "Pods in stub-app must set securityContext.runAsNonRoot=true."
+        pattern:
+          spec:
+            securityContext:
+              runAsNonRoot: true
+    - name: check-container-hardening
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - stub-app
+      validate:
+        message: >-
+          Containers in stub-app must set allowPrivilegeEscalation=false and drop ALL capabilities.
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - ALL

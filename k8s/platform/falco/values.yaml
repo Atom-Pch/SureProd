@@ -1,0 +1,58 @@
+# Helm values for falcosecurity/falco (modern eBPF + Falcosidekick UI)
+# Tuned for single-node K3s (4 GB Multipass dev & 8 GB AWS t3a.large prod).
+
+driver:
+  kind: modern_ebpf
+
+tty: true
+
+falco:
+  json_output: true
+  json_include_output_property: true
+  log_level: info
+  priority: notice
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    cpu: 400m
+    memory: 512Mi
+
+falcosidekick:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  webui:
+    enabled: true
+    replicaCount: 1
+    redis:
+      storageEnabled: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 100m
+        memory: 128Mi
+
+customRules:
+  sureprod-rules.yaml: |-
+    - rule: SureProd Sensitive File Read in Container
+      desc: Detect reads of /etc/shadow or Kubernetes service account tokens inside a container
+      condition: >
+        open_read and container and
+        (fd.name = /etc/shadow or fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount)
+      output: >
+        Sensitive file read inside container (user=%user.name container=%container.name
+        image=%container.image.repository file=%fd.name proc=%proc.cmdline
+        k8s_ns=%k8s.ns.name k8s_pod=%k8s.pod.name)
+      priority: CRITICAL
+      tags: [sureprod, mitre_credential_access]
