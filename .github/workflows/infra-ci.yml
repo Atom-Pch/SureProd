@@ -37,6 +37,12 @@ jobs:
           tofu init -backend=false
           tofu validate
 
+      - name: Validate infra/prod
+        working-directory: infra/prod
+        run: |
+          tofu init -backend=false
+          tofu validate
+
       - name: Run Trivy IaC scan 1
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -76,3 +82,21 @@ jobs:
         run: |
           aws sts get-caller-identity --query "contains(Arn, 'sureprod-github-actions-plan')" --output text | grep -qx "True"
           echo "OIDC authentication verified."
+
+      - name: Checkout
+        if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
+        uses: actions/checkout@v7
+
+      - name: Setup OpenTofu
+        if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
+        uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version: 1.12.0
+
+      - name: OpenTofu Plan (infra/prod via remote S3 state)
+        if: ${{ env.AWS_PLAN_ROLE_ARN != '' }}
+        working-directory: infra/prod
+        run: |
+          tofu init -input=false
+          set -o pipefail
+          tofu plan -input=false -no-color | sed -E 's/[0-9]{12}/<AWS_ACCOUNT_ID>/g'
