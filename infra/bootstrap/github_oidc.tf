@@ -25,7 +25,7 @@ data "aws_iam_policy_document" "github_plan_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_name}@*/${var.github_repo}@*:ref:refs/heads/main"]
+      values   = ["repo:${var.github_name}@*/${var.github_repo}@*:ref:refs/heads/*"]
     }
   }
 }
@@ -99,7 +99,7 @@ data "aws_iam_policy_document" "github_apply_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_name}@*/${var.github_repo}@*:ref:refs/heads/main"]
+      values   = ["repo:${var.github_name}@*/${var.github_repo}@*:ref:refs/heads/*"]
     }
   }
 }
