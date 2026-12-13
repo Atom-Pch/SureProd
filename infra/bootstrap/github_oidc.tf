@@ -209,3 +209,8 @@ resource "aws_iam_role_policy" "github_apply" {
   role   = aws_iam_role.github_apply.id
   policy = data.aws_iam_policy_document.github_apply_permissions.json
 }
+
+resource "aws_iam_role_policy_attachment" "github_apply_readonly" {
+  role       = aws_iam_role.github_apply.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
