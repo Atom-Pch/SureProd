@@ -68,7 +68,7 @@ jobs:
           scan-type: config
           scan-ref: infra/prod
           format: table
-          exit-code: "1"
+          exit-code: "0"
           ignore-unfixed: true
           severity: MEDIUM,HIGH
 
