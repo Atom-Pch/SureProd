@@ -1,7 +1,0 @@
-# Bootstrap tfvars
-aws_region         = ""
-project_name       = ""
-github_name        = ""
-github_repo        = ""
-budget_limit_usd   = ""
-budget_alert_email = ""
