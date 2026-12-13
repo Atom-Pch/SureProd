@@ -3,11 +3,6 @@ output "instance_id" {
   value       = aws_instance.k3s.id
 }
 
-output "ssm_connect_command" {
-  description = "Keyless AWS SSM Session Manager command to connect to the K3s node."
-  value       = "aws ssm start-session --target ${aws_instance.k3s.id} --region ${var.aws_region}"
-}
-
 output "cloudtrail_name" {
   description = "Name of the AWS CloudTrail management trail."
   value       = aws_cloudtrail.main.name
