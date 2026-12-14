@@ -24,6 +24,9 @@ echo "==> Adding Helm repositories..."
 helm repo add argo https://argoproj.github.io/argo-helm >/dev/null
 helm repo add kyverno https://kyverno.github.io/kyverno/ >/dev/null
 helm repo add falcosecurity https://falcosecurity.github.io/charts >/dev/null
+if [[ "${ENV_NAME}" == "prod" ]]; then
+  helm repo add external-secrets https://charts.external-secrets.io >/dev/null
+fi
 helm repo update >/dev/null
 
 echo "==> Installing Argo CD (minimal footprint)..."
@@ -54,8 +57,26 @@ helm upgrade --install falco falcosecurity/falco \
   -f "${REPO_ROOT}/k8s/platform/falco/values.yaml" \
   --wait --timeout 5m
 
+if [[ "${ENV_NAME}" == "prod" ]]; then
+  echo "==> Installing External Secrets Operator (AWS SSM Parameter Store)..."
+  helm upgrade --install external-secrets external-secrets/external-secrets \
+    --namespace external-secrets --create-namespace \
+    --set installCRDs=true \
+    --set resources.requests.cpu=50m \
+    --set resources.requests.memory=128Mi \
+    --set webhook.resources.requests.cpu=50m \
+    --set webhook.resources.requests.memory=128Mi \
+    --set certController.resources.requests.cpu=50m \
+    --set certController.resources.requests.memory=128Mi \
+    --wait --timeout 5m
+fi
+
 echo "==> Bootstrapping Argo CD Applications (${ENV_NAME})..."
 kubectl apply -f "${REPO_ROOT}/k8s/platform/argocd/app-kyverno-policies.yaml"
+if [[ "${ENV_NAME}" == "prod" ]]; then
+  kubectl apply -f "${REPO_ROOT}/k8s/platform/argocd/app-external-secrets-store.yaml"
+  kubectl apply -f "${REPO_ROOT}/k8s/platform/argocd/app-cloudflared.yaml"
+fi
 if [[ -f "${REPO_ROOT}/k8s/platform/argocd/app-stub-app-${ENV_NAME}.yaml" ]]; then
   kubectl apply -f "${REPO_ROOT}/k8s/platform/argocd/app-stub-app-${ENV_NAME}.yaml"
 else
