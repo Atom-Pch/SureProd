@@ -46,7 +46,7 @@ data "aws_iam_policy_document" "ssm_params_read" {
       "ssm:GetParameter",
       "ssm:GetParameters",
       "ssm:GetParametersByPath",
-    ] 
+    ]
     resources = [
       "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/${var.project_name}/*",
     ]
