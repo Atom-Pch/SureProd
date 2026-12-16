@@ -8,6 +8,13 @@ set -euo pipefail
 ENV_NAME="${1:-dev}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Pinned platform versions (Dec 2026 — latest or latest-1)
+HELM_VERSION="v3.22.2"
+ARGOCD_CHART_VERSION="10.20.12"
+KYVERNO_CHART_VERSION="3.10.0"   # App v1.20.0 (matches CI Kyverno CLI)
+FALCO_CHART_VERSION="9.2.2"
+ESO_CHART_VERSION="2.15.0"
+
 export KUBECONFIG="${KUBECONFIG:-/etc/rancher/k3s/k3s.yaml}"
 
 if ! command -v kubectl >/dev/null 2>&1; then
@@ -16,8 +23,8 @@ if ! command -v kubectl >/dev/null 2>&1; then
 fi
 
 if ! command -v helm >/dev/null 2>&1; then
-  echo "==> Installing Helm..."
-  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  echo "==> Installing Helm ${HELM_VERSION}..."
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | DESIRED_VERSION="${HELM_VERSION}" bash
 fi
 
 echo "==> Adding Helm repositories..."
@@ -29,8 +36,9 @@ if [[ "${ENV_NAME}" == "prod" ]]; then
 fi
 helm repo update >/dev/null
 
-echo "==> Installing Argo CD (minimal footprint)..."
+echo "==> Installing Argo CD (chart ${ARGOCD_CHART_VERSION}, minimal footprint)..."
 helm upgrade --install argocd argo/argo-cd \
+  --version "${ARGOCD_CHART_VERSION}" \
   --namespace argocd --create-namespace \
   --set configs.params."server\.insecure"=true \
   --set dex.enabled=false \
@@ -42,8 +50,9 @@ helm upgrade --install argocd argo/argo-cd \
   --set repoServer.resources.requests.memory=128Mi \
   --wait --timeout 5m
 
-echo "==> Installing Kyverno (single-node profile)..."
+echo "==> Installing Kyverno (chart ${KYVERNO_CHART_VERSION}, single-node profile)..."
 helm upgrade --install kyverno kyverno/kyverno \
+  --version "${KYVERNO_CHART_VERSION}" \
   --namespace kyverno --create-namespace \
   --set admissionController.replicas=1 \
   --set backgroundController.replicas=1 \
@@ -51,15 +60,17 @@ helm upgrade --install kyverno kyverno/kyverno \
   --set reportsController.replicas=1 \
   --wait --timeout 5m
 
-echo "==> Installing Falco (modern eBPF + Falcosidekick UI)..."
+echo "==> Installing Falco (chart ${FALCO_CHART_VERSION}, modern eBPF + Falcosidekick UI)..."
 helm upgrade --install falco falcosecurity/falco \
+  --version "${FALCO_CHART_VERSION}" \
   --namespace falco --create-namespace \
   -f "${REPO_ROOT}/k8s/platform/falco/values.yaml" \
   --wait --timeout 5m
 
 if [[ "${ENV_NAME}" == "prod" ]]; then
-  echo "==> Installing External Secrets Operator (AWS SSM Parameter Store)..."
+  echo "==> Installing External Secrets Operator (chart ${ESO_CHART_VERSION}, AWS SSM Parameter Store)..."
   helm upgrade --install external-secrets external-secrets/external-secrets \
+    --version "${ESO_CHART_VERSION}" \
     --namespace external-secrets --create-namespace \
     --set installCRDs=true \
     --set resources.requests.cpu=50m \

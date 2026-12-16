@@ -6,6 +6,9 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 
+# Pinned version (Dec 2026 latest stable, supported by Kyverno v1.20)
+K3S_VERSION="v1.37.3+k3s1"
+
 echo "==> Updating apt packages & installing prerequisites..."
 apt-get update -y
 apt-get install -y --no-install-recommends curl ca-certificates git jq
@@ -17,8 +20,8 @@ if command -v snap >/dev/null 2>&1 && snap list amazon-ssm-agent >/dev/null 2>&1
 fi
 
 if ! command -v k3s >/dev/null 2>&1; then
-  echo "==> Installing K3s (Traefik disabled to save RAM; Cloudflare Tunnel handles prod ingress)..."
-  curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --disable traefik" sh -
+  echo "==> Installing K3s ${K3S_VERSION} (Traefik disabled to save RAM; Cloudflare Tunnel handles prod ingress)..."
+  curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${K3S_VERSION}" INSTALL_K3S_EXEC="server --disable traefik" sh -
 else
   echo "==> K3s already installed."
 fi
