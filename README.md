@@ -77,7 +77,7 @@ flowchart LR
 | **Runtime Detection** | Falco (`modern_ebpf`) + Falcosidekick UI | Kernel-level eBPF syscall monitoring (zero kernel header builds) with custom `CRITICAL` rule alerting on `/etc/shadow` and Kubernetes service-account token reads. |
 | **Zero-Trust Ingress & Access** | Cloudflare Tunnel, Cloudflare Access, AWS SSM Session Manager | EC2 Security Group has **zero inbound rules** (no SSH 22, no HTTP/HTTPS, no K8s API 6443) and scoped outbound egress. Admin shell uses keyless SSM Session Manager; internal UIs sit behind Cloudflare Access SSO. |
 | **Keyless Identity & Secrets** | GitHub OIDC, AWS IAM, External Secrets Operator, AWS SSM Parameter Store | **Zero static AWS keys** anywhere. GitHub OIDC separates `plan` (repo branches only — fork PRs blocked) from `apply` (`main` only) pinned to immutable `@<id>` repo subjects. In-cluster ESO reads SSM `SecureString` secrets via IMDSv2 (`hop_limit = 2`) with `kms:Decrypt` conditioned on `kms:ViaService`. |
-| **Cloud Audit & Guardrails** | AWS CloudTrail, AWS Budgets, OpenTofu S3 Native Locking | Free-tier multi-region CloudTrail with log file validation (30-day S3 retention), \$25/month AWS Budget alert (80% actual / 100% forecasted), and native S3 `.tflock` locking (`use_lockfile = true`). |
+| **Cloud Audit & Guardrails** | AWS CloudTrail, AWS Budgets, OpenTofu S3 Native Locking | Free-tier multi-region CloudTrail with log file validation (30-day S3 retention), \$30/month AWS Budget alert (80% actual / 100% forecasted), and native S3 `.tflock` locking (`use_lockfile = true`). |
 | **Network Segmentation** | Kubernetes `NetworkPolicy` | Default-deny ingress/egress in `stub-app` and `cloudflared`; `cloudflared` egress restricted strictly to CoreDNS, Cloudflare Edge (`7844`/`443`), `stub-app:8080`, `argocd:8080`, and `falco:2802`. |
 
 ---
@@ -101,13 +101,13 @@ Production runs in **`us-east-2`** on a scheduled **8 GiB RAM `t3a.large`** (ple
 
 | Resource | Configuration | Est. Monthly Cost |
 |---|---|---|
-| EC2 Compute (`t3a.large`) | 11 hrs/day (`08:00–19:00` daily, ~334 hrs/mo) | ~\$25.15 *(~\$18.20 weekdays only)* |
-| EBS Storage (`gp3`, encrypted) | 30 GiB root volume | ~\$2.40 |
-| Ephemeral Public IPv4 | Only billed while instance is running (no Elastic IP) | ~\$1.67 |
-| S3 State, CloudTrail, Budgets, EventBridge Scheduler, SSM Parameter Store (Standard), Cloudflare Tunnel & Access | Free tier / pennies | <\$0.15 |
-| **Total** | | **~\$29/mo daily** *(~\$22/mo weekdays)* |
+| EC2 Compute (`t3a.large`) | 11 hrs/day (`08:00–19:00` daily, ~334 hrs/mo) | ~$25.15 |
+| EBS Storage (`gp3`, encrypted) | 30 GiB root volume | ~$2.40 |
+| Ephemeral Public IPv4 | Only billed while instance is running (no Elastic IP) | ~$1.67 |
+| S3 State, CloudTrail, Budgets, EventBridge Scheduler, SSM Parameter Store (Standard), Cloudflare Tunnel & Access | Free tier / pennies | <$0.15 |
+| **Total** | | ~$29/mo daily |
 
-**Budget killers intentionally avoided:** EKS control plane (~\$73/mo), NAT Gateway (~\$32/mo), ALB/NLB (~\$16–22/mo), idle Elastic IP (~\$3.65/mo), DynamoDB state lock table (replaced by OpenTofu native `use_lockfile = true`), and KMS CMKs (SSE-S3 + AWS-managed SSM key).
+**Budget killers intentionally avoided:** EKS control plane (\~$73/mo), NAT Gateway (\~$32/mo), ALB/NLB (\~$16–22/mo), idle Elastic IP (\~$3.65/mo), DynamoDB state lock table (replaced by OpenTofu native `use_lockfile = true`), and KMS CMKs (SSE-S3 + AWS-managed SSM key).
 
 ---
 
@@ -153,8 +153,8 @@ All core tools, Helm charts, container images, and IaC providers are pinned for 
 
 - **Cluster & Runtime:** K3s `v1.37.3+k3s1`, Helm `v3.22.2`, Ubuntu `24.04 LTS`
 - **Platform Charts:** Argo CD `10.20.12`, Kyverno `3.10.0` (App `v1.20.0`), Falco `9.2.2`, External Secrets Operator `2.15.0`
-- **Containers & App:** Go `1.27.5` (`golang:1.27.5-alpine3.25`), `gcr.io/distroless/static-debian13:nonroot`, `cloudflare/cloudflared:2026.12.0`
-- **IaC & CI Security:** OpenTofu `1.12.13` (`hashicorp/aws` `6.75.0`), Semgrep `1.189.0`, Gitleaks `v3.0.0`, Trivy `v0.36.0`, Syft `v0.24.4`, Cosign `v3.1.6`, Kyverno CLI `v1.20.0`
+- **Containers & App:** Go `1.27.4` (`golang:1.27.4-alpine3.23`), `gcr.io/distroless/static-debian13:nonroot`, `cloudflare/cloudflared:2026.12.0`
+- **IaC & CI Security:** OpenTofu `1.12.0` (`hashicorp/aws` `6.75.0`), Semgrep `1.189.0`, Gitleaks `v3.0.0`, Trivy `v0.36.0`, Syft `v0.24.4`, Cosign `v3.1.5`, Kyverno CLI `v1.20.0`
 
 ---
 
