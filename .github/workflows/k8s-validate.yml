@@ -41,11 +41,13 @@ jobs:
 
       - name: Validate stub-app dev & prod manifests against Kyverno policies
         run: |
-          kyverno apply \
-            k8s/platform/kyverno-policies/require-non-root.yaml \
-            k8s/platform/kyverno-policies/require-readonly-rootfs.yaml \
-            --resource /tmp/rendered/workloads/stub-app-dev.yaml \
-            --resource /tmp/rendered/workloads/stub-app-prod.yaml
+          for overlay in stub-app-dev.yaml stub-app-prod.yaml; do
+            echo "==> Validating ${overlay}"
+            kyverno apply \
+              k8s/platform/kyverno-policies/require-non-root.yaml \
+              k8s/platform/kyverno-policies/require-readonly-rootfs.yaml \
+              --resource "/tmp/rendered/workloads/${overlay}"
+          done
 
       - name: Run Trivy K8s misconfiguration scan
         uses: aquasecurity/trivy-action@v0.36.0
