@@ -37,7 +37,7 @@ jobs:
       - name: Install Kyverno CLI
         uses: kyverno/action-install-cli@v0.2.0
         with:
-          release: v1.13.4
+          release: v1.20.0
 
       - name: Validate stub-app dev & prod manifests against Kyverno policies
         run: |

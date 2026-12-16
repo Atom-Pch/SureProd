@@ -1,5 +1,5 @@
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
 metadata:
   name: verify-cosign-signature
   annotations:
@@ -10,30 +10,34 @@ metadata:
       Blocks any unsigned image in the stub-app namespace and verifies that
       images were built and signed by the SureProd GitHub Actions workflow on main.
 spec:
-  validationFailureAction: Enforce
-  background: false
-  webhookTimeoutSeconds: 30
-  failurePolicy: Fail
-  rules:
-    - name: verify-sureprod-signature
-      match:
-        any:
-          - resources:
-              kinds:
-                - Pod
-              namespaces:
-                - stub-app
-      verifyImages:
-        - imageReferences:
-            - "*"
-          mutateDigest: true
-          verifyDigest: true
-          required: true
-          attestors:
-            - count: 1
-              entries:
-                - keyless:
-                    subject: "https://github.com/Atom-Pch/SureProd/.github/workflows/app-ci.yml@refs/heads/main"
-                    issuer: "https://token.actions.githubusercontent.com"
-                    rekor:
-                      url: https://rekor.sigstore.dev
+  validationActions:
+    - Deny
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: stub-app
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "*"
+  attestors:
+    - name: githubActions
+      cosign:
+        keyless:
+          identities:
+            - subject: "https://github.com/Atom-Pch/SureProd/.github/workflows/app-ci.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
+        ctlog:
+          url: "https://rekor.sigstore.dev"
+  validations:
+    - message: "Image in stub-app must be keyless-signed by the SureProd GitHub Actions workflow on main."
+      expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.githubActions])).all(e, e > 0)
