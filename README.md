@@ -13,7 +13,7 @@ Rather than focusing on application complexity, the workload is intentionally a 
 - **Public App:** [https://sureprod.xyz](https://sureprod.xyz) *(endpoints: `/`, `/healthz`, `/readyz`, `/version`)*
 - **Admin UIs (Zero-Trust SSO):** `https://argocd.sureprod.xyz` & `https://falco.sureprod.xyz` *(protected by Cloudflare Access)*
 
-> **Availability Notice:** To stay comfortably under \$30/month, AWS EventBridge Scheduler automatically starts the production EC2 node at **08:00** and stops it at **19:00 (UTC+7)** daily. Outside those hours, `sureprod.xyz` is intentionally offline; GitOps changes merged at night automatically reconcile when the cluster boots at 08:00.
+> **Availability Notice:** To stay comfortably under \$30/month, AWS EventBridge Scheduler automatically starts the production EC2 node at **09:00** and stops it at **18:00 (UTC+7)** daily. Outside those hours, `sureprod.xyz` is intentionally offline; GitOps changes merged at night automatically reconcile when the cluster boots at 09:00.
 
 ---
 
@@ -33,7 +33,7 @@ flowchart LR
 
     subgraph AWS["AWS us-east-2 (Zero Inbound Ports)"]
         SSM["AWS SSM Parameter Store\n& Session Manager"]
-        Sched["EventBridge Scheduler\n08:00 Start / 19:00 Stop"]
+        Sched["EventBridge Scheduler\n09:00 Start / 18:00 Stop"]
         Trail["AWS CloudTrail\nManagement Audit Trail"]
         subgraph EC2["EC2 t3a.large (Ubuntu 24.04 x86_64, K3s)"]
             Argo["Argo CD GitOps"]
@@ -91,7 +91,7 @@ To avoid tool drift and enable offline/nighttime development while AWS prod is s
   - `k8s/apps/stub-app/base/` defines shared hardened manifests (`Namespace`, `Deployment`, `Service`, `NetworkPolicy`).
   - `k8s/apps/stub-app/overlays/dev/` sets `APP_ENV=dev`, exposes `NodePort: 30080` locally, and injects a non-sensitive mock secret.
   - `k8s/apps/stub-app/overlays/prod/` sets `APP_ENV=prod`, keeps `Service` as `ClusterIP` (reached only via `cloudflared`), and syncs runtime config from AWS SSM Parameter Store via `ExternalSecret`.
-- **Automated Reconciliation:** Merging a change to `main` builds and signs the new image digest in GitHub Actions; **Argo CD** reconciles changes automatically (or immediately upon the 08:00 AM scheduled boot).
+- **Automated Reconciliation:** Merging a change to `main` builds and signs the new image digest in GitHub Actions; **Argo CD** reconciles changes automatically (or immediately upon the 09:00 AM scheduled boot).
 
 ---
 
@@ -101,11 +101,11 @@ Production runs in **`us-east-2`** on a scheduled **8 GiB RAM `t3a.large`** (ple
 
 | Resource | Configuration | Est. Monthly Cost |
 |---|---|---|
-| EC2 Compute (`t3a.large`) | 11 hrs/day (`08:00–19:00` daily, ~334 hrs/mo) | ~$25.15 |
-| EBS Storage (`gp3`, encrypted) | 30 GiB root volume | ~$2.40 |
-| Ephemeral Public IPv4 | Only billed while instance is running (no Elastic IP) | ~$1.67 |
-| S3 State, CloudTrail, Budgets, EventBridge Scheduler, SSM Parameter Store (Standard), Cloudflare Tunnel & Access | Free tier / pennies | <$0.15 |
-| **Total** | | ~$29/mo daily |
+| EC2 Compute (`t3a.large`) | 9 hrs/day (`09:00–18:00` daily, ~280 hrs/mo) | ~$21 |
+| EBS Storage (`gp3`, encrypted) | 30 GiB root volume | ~$2 |
+| Ephemeral Public IPv4 | Only billed while instance is running (no Elastic IP) | ~$1 |
+| S3 State, CloudTrail, Budgets, EventBridge Scheduler, SSM Parameter Store (Standard), Cloudflare Tunnel & Access | Free tier / pennies | ~$0.5 |
+| **Total** | | ~$25/mo daily |
 
 **Budget killers intentionally avoided:** EKS control plane (\~$73/mo), NAT Gateway (\~$32/mo), ALB/NLB (\~$16–22/mo), idle Elastic IP (\~$3.65/mo), DynamoDB state lock table (replaced by OpenTofu native `use_lockfile = true`), and KMS CMKs (SSE-S3 + AWS-managed SSM key).
 

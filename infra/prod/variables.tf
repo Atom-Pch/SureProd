@@ -24,11 +24,11 @@ variable "schedule_timezone" {
 }
 
 variable "schedule_start_cron" {
-  description = "EventBridge cron expression to start the K3s EC2 instance (default: 08:00 daily)."
+  description = "EventBridge cron expression to start the K3s EC2 instance."
   type        = string
 }
 
 variable "schedule_stop_cron" {
-  description = "EventBridge cron expression to stop the K3s EC2 instance (default: 19:00 daily)."
+  description = "EventBridge cron expression to stop the K3s EC2 instance."
   type        = string
 }
