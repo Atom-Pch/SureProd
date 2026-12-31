@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -195,17 +194,9 @@
       line-height: 1.65;
     }
 
-    .p {
-      color: var(--json-punct);
-    }
-
-    .k {
-      color: var(--json-key);
-    }
-
-    .s {
-      color: var(--json-str);
-    }
+    .p { color: var(--json-punct); }
+    .k { color: var(--json-key); }
+    .s { color: var(--json-str); }
 
     .pills {
       display: flex;
@@ -278,7 +269,6 @@
     }
   </style>
 </head>
-
 <body>
   <main class="card">
     <header class="header">
@@ -288,8 +278,7 @@
       </div>
       <div class="badges">
         <span class="badge badge-online"><span class="dot"></span>Online</span>
-        <span class="badge {{if eq .Status.Environment " prod"}}badge-env-prod{{else}}badge-env-dev{{end}}">env:
-          {{.Status.Environment}}</span>
+        <span class="badge {{if eq .Status.Environment "prod"}}badge-env-prod{{else}}badge-env-dev{{end}}">env: {{.Status.Environment}}</span>
       </div>
     </header>
 
@@ -348,5 +337,4 @@
     <p class="footer">Production cluster runs daily from 09:00 &ndash; 18:00 UTC+7 via AWS EventBridge Scheduler.</p>
   </main>
 </body>
-
 </html>
