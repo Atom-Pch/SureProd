@@ -9,5 +9,5 @@ root_volume_size_gb = 30
 
 # Scheduler
 schedule_timezone   = "Asia/Bangkok"
-schedule_start_cron = "cron(0 8 * * ? *)"
-schedule_stop_cron  = "cron(0 19 * * ? *)"
+schedule_start_cron = "cron(0 9 * * ? *)"
+schedule_stop_cron  = "cron(0 18 * * ? *)"
