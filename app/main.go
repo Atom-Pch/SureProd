@@ -1,20 +1,31 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
+	"html/template"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 )
 
+const repoURL = "https://github.com/Atom-Pch/SureProd"
+
 var (
 	version = "dev"
 	commit  = "none"
+
+	//go:embed templates/index.html
+	templateFS embed.FS
+
+	indexTmpl = template.Must(template.ParseFS(templateFS, "templates/index.html"))
 )
 
 type statusResponse struct {
@@ -25,6 +36,36 @@ type statusResponse struct {
 	Timestamp   string `json:"timestamp"`
 }
 
+type pageData struct {
+	Status      statusResponse
+	ShortCommit string
+	RepoURL     string
+}
+
+func currentStatus(env string) statusResponse {
+	return statusResponse{
+		App:         "sureprod-stub",
+		Version:     version,
+		Commit:      commit,
+		Environment: env,
+		Timestamp:   time.Now().UTC().Format(time.RFC3339),
+	}
+}
+
+func shortCommit(sha string) string {
+	if len(sha) > 7 {
+		return sha[:7]
+	}
+	return sha
+}
+
+func wantsHTML(r *http.Request) bool {
+	if r.URL.Query().Get("format") == "json" {
+		return false
+	}
+	return strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
 func newMux(env string) *http.ServeMux {
 	mux := http.NewServeMux()
 
@@ -33,13 +74,20 @@ func newMux(env string) *http.ServeMux {
 			http.NotFound(w, r)
 			return
 		}
-		writeJSON(w, http.StatusOK, statusResponse{
-			App:         "sureprod-stub",
-			Version:     version,
-			Commit:      commit,
-			Environment: env,
-			Timestamp:   time.Now().UTC().Format(time.RFC3339),
-		})
+		status := currentStatus(env)
+		if wantsHTML(r) {
+			writeHTML(w, http.StatusOK, pageData{
+				Status:      status,
+				ShortCommit: shortCommit(status.Commit),
+				RepoURL:     repoURL,
+			})
+			return
+		}
+		writeJSON(w, http.StatusOK, status)
+	})
+
+	mux.HandleFunc("GET /api", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, currentStatus(env))
 	})
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -60,8 +108,28 @@ func newMux(env string) *http.ServeMux {
 	return mux
 }
 
+func writeHTML(w http.ResponseWriter, status int, data pageData) {
+	var buf bytes.Buffer
+	if err := indexTmpl.Execute(&buf, data); err != nil {
+		log.Printf("error rendering HTML template: %v", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+	w.WriteHeader(status)
+	if _, err := buf.WriteTo(w); err != nil {
+		log.Printf("error writing HTML response: %v", err)
+	}
+}
+
 func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {

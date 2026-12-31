@@ -4,20 +4,24 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
-func TestEndpoints(t *testing.T) {
+func TestJSONEndpoints(t *testing.T) {
 	mux := newMux("test")
 
 	tests := []struct {
 		name       string
 		path       string
+		accept     string
 		wantStatus int
 		wantKey    string
 		wantVal    string
 	}{
-		{name: "root", path: "/", wantStatus: http.StatusOK, wantKey: "environment", wantVal: "test"},
+		{name: "root-default-json", path: "/", wantStatus: http.StatusOK, wantKey: "environment", wantVal: "test"},
+		{name: "root-format-json", path: "/?format=json", accept: "text/html", wantStatus: http.StatusOK, wantKey: "environment", wantVal: "test"},
+		{name: "api-always-json", path: "/api", accept: "text/html", wantStatus: http.StatusOK, wantKey: "app", wantVal: "sureprod-stub"},
 		{name: "healthz", path: "/healthz", wantStatus: http.StatusOK, wantKey: "status", wantVal: "ok"},
 		{name: "readyz", path: "/readyz", wantStatus: http.StatusOK, wantKey: "status", wantVal: "ready"},
 		{name: "version", path: "/version", wantStatus: http.StatusOK, wantKey: "version", wantVal: "dev"},
@@ -27,6 +31,9 @@ func TestEndpoints(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			if tc.accept != "" {
+				req.Header.Set("Accept", tc.accept)
+			}
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
 
@@ -37,6 +44,10 @@ func TestEndpoints(t *testing.T) {
 				return
 			}
 
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+				t.Fatalf("GET %s: got Content-Type %q, want application/json", tc.path, ct)
+			}
+
 			var body map[string]string
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("GET %s: invalid JSON: %v", tc.path, err)
@@ -45,5 +56,34 @@ func TestEndpoints(t *testing.T) {
 				t.Fatalf("GET %s: body[%q] = %q, want %q", tc.path, tc.wantKey, got, tc.wantVal)
 			}
 		})
+	}
+}
+
+func TestRootHTMLPage(t *testing.T) {
+	mux := newMux("dev")
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET / (HTML): got status %d, want %d", rec.Code, http.StatusOK)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("GET / (HTML): got Content-Type %q, want text/html", ct)
+	}
+	if csp := rec.Header().Get("Content-Security-Policy"); csp == "" {
+		t.Fatalf("GET / (HTML): missing Content-Security-Policy header")
+	}
+	if xfo := rec.Header().Get("X-Frame-Options"); xfo != "DENY" {
+		t.Fatalf("GET / (HTML): got X-Frame-Options %q, want DENY", xfo)
+	}
+
+	body := rec.Body.String()
+	for _, want := range []string{"SureProd", "sureprod-stub", "env: dev", repoURL} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("GET / (HTML): body missing expected substring %q", want)
+		}
 	}
 }

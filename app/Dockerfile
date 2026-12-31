@@ -11,6 +11,7 @@ COPY go.mod ./
 RUN go mod download
 
 COPY main.go ./
+COPY templates/ ./templates/
 
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath \
