@@ -107,3 +107,31 @@ func TestLinkedInBotGetsHTMLPreview(t *testing.T) {
 		t.Fatalf("GET / (LinkedInBot): response missing Open Graph og:title tag")
 	}
 }
+
+func TestFavicons(t *testing.T) {
+	mux := newMux("dev")
+
+	for _, tc := range []struct {
+		path string
+		ct   string
+	}{
+		{path: "/favicon.png", ct: "image/png"},
+		{path: "/favicon.ico", ct: "image/x-icon"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET %s: got status %d, want %d", tc.path, rec.Code, http.StatusOK)
+			}
+			if got := rec.Header().Get("Content-Type"); got != tc.ct {
+				t.Fatalf("GET %s: got Content-Type %q, want %q", tc.path, got, tc.ct)
+			}
+			if rec.Body.Len() == 0 {
+				t.Fatalf("GET %s: empty body", tc.path)
+			}
+		})
+	}
+}
