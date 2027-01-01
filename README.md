@@ -10,10 +10,10 @@ Rather than focusing on application complexity, the workload is intentionally a 
 
 ## Live Demo
 
-- **Public App:** [https://sureprod.xyz](https://sureprod.xyz) *(endpoints: `/`, `/healthz`, `/readyz`, `/version`)*
+- **Public App:** [https://sureprod.xyz](https://sureprod.xyz) *(HTML status UI in browsers; JSON via `curl` or `/api`, `/healthz`, `/readyz`, `/version`)*
 - **Admin UIs (Zero-Trust SSO):** `https://argocd.sureprod.xyz` & `https://falco.sureprod.xyz` *(protected by Cloudflare Access)*
 
-> **Availability Notice:** To stay comfortably under \$30/month, AWS EventBridge Scheduler automatically starts the production EC2 node at **09:00** and stops it at **18:00 (UTC+7)** daily. Outside those hours, `sureprod.xyz` is intentionally offline; GitOps changes merged at night automatically reconcile when the cluster boots at 09:00.
+> **Availability Notice:** To stay comfortably under \$30/month, AWS EventBridge Scheduler automatically starts the production EC2 node at **09:00** and stops it at **18:00 (UTC+7)** daily. Outside those hours, a Cloudflare Worker at the edge serves a custom offline status page with a link back to this repo; GitOps changes merged at night automatically reconcile when the cluster boots at 09:00.
 
 ---
 
@@ -46,7 +46,7 @@ flowchart LR
     end
 
     subgraph Edge["Cloudflare Zero Trust Edge"]
-        Public["https://sureprod.xyz\n(Public Apex CNAME)"]
+        Public["https://sureprod.xyz\n(Worker Proxy + Offline Fallback)"]
         Access["argocd / falco.sureprod.xyz\n(Cloudflare Access SSO)"]
     end
 
@@ -121,10 +121,15 @@ SureProd/
 │   ├── infra-apply.yml             # Manual main-only OpenTofu apply / guarded destroy via OIDC
 │   └── k8s-validate.yml            # Kustomize render, Kyverno CLI v1.20 check, Trivy K8s scan
 ├── app/
-│   ├── Dockerfile                  # Multi-stage golang:1.27.5-alpine3.25 -> distroless/static-debian13:nonroot
+│   ├── Dockerfile                  # Multi-stage golang:1.27.4-alpine3.23 -> distroless/static-debian13:nonroot
 │   ├── go.mod
-│   ├── main.go                     # Hardened Go HTTP service (/, /healthz, /readyz, /version)
-│   └── main_test.go
+│   ├── main.go                     # Hardened Go HTTP service (HTML UI + JSON /api, /healthz, /readyz, /version)
+│   ├── main_test.go
+│   └── templates/
+│       └── index.html              # Embedded zero-JS online status UI
+├── edge/
+│   ├── worker.js                   # Cloudflare Worker proxy & 503 offline fallback page
+│   └── wrangler.toml               # Worker config (sureprod.xyz -> origin.sureprod.xyz)
 ├── infra/
 │   ├── bootstrap/                  # One-time: S3 state bucket, $25 AWS Budget, GitHub OIDC plan/apply roles
 │   └── prod/                       # Single-subnet VPC, zero-inbound SG, t3a.large, EventBridge Scheduler, CloudTrail

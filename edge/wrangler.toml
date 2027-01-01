@@ -1,0 +1,10 @@
+name = "sureprod-edge-fallback"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGIN_HOST = "origin.sureprod.xyz"
+
+routes = [
+  { pattern = "sureprod.xyz", custom_domain = true }
+]
