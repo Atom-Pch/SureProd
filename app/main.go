@@ -59,11 +59,31 @@ func shortCommit(sha string) string {
 	return sha
 }
 
+var previewBotAgents = []string{
+	"linkedinbot",
+	"slackbot",
+	"discordbot",
+	"twitterbot",
+	"facebookexternalhit",
+	"whatsapp",
+	"telegrambot",
+}
+
+func isPreviewBot(r *http.Request) bool {
+	ua := strings.ToLower(r.Header.Get("User-Agent"))
+	for _, bot := range previewBotAgents {
+		if strings.Contains(ua, bot) {
+			return true
+		}
+	}
+	return false
+}
+
 func wantsHTML(r *http.Request) bool {
 	if r.URL.Query().Get("format") == "json" {
 		return false
 	}
-	return strings.Contains(r.Header.Get("Accept"), "text/html")
+	return strings.Contains(r.Header.Get("Accept"), "text/html") || isPreviewBot(r)
 }
 
 func newMux(env string) *http.ServeMux {

@@ -22,7 +22,16 @@ const OFFLINE_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SureProd — Currently Offline</title>
+  <title>SureProd — Zero-Trust AWS &amp; Kubernetes DevSecOps Demo</title>
+  <meta name="description" content="End-to-end Zero-Trust DevSecOps lab on AWS K3s with OpenTofu, GitHub Actions, Cosign keyless signing, Kyverno CEL, Falco eBPF, External Secrets, and Cloudflare Zero Trust.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SureProd">
+  <meta property="og:url" content="https://sureprod.xyz/">
+  <meta property="og:title" content="SureProd — Zero-Trust AWS &amp; Kubernetes DevSecOps Demo">
+  <meta property="og:description" content="End-to-end Zero-Trust DevSecOps lab on AWS K3s with OpenTofu, GitHub Actions, Cosign keyless signing, Kyverno CEL, Falco eBPF, External Secrets, and Cloudflare Zero Trust.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SureProd — Zero-Trust AWS &amp; Kubernetes DevSecOps Demo">
+  <meta name="twitter:description" content="End-to-end Zero-Trust DevSecOps lab on AWS K3s with OpenTofu, Cosign, Kyverno CEL, Falco eBPF, and Cloudflare Zero Trust.">
   <style>
     :root {
       --bg: #0b1020;
@@ -302,18 +311,36 @@ const OFFLINE_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+const PREVIEW_BOTS = [
+  "linkedinbot",
+  "slackbot",
+  "discordbot",
+  "twitterbot",
+  "facebookexternalhit",
+  "whatsapp",
+  "telegrambot",
+];
+
+function isPreviewBot(request) {
+  const ua = (request.headers.get("User-Agent") || "").toLowerCase();
+  return PREVIEW_BOTS.some((bot) => ua.includes(bot));
+}
+
 function wantsHTML(request, url) {
   if (url.searchParams.get("format") === "json") {
     return false;
   }
   const accept = request.headers.get("Accept") || "";
-  return accept.includes("text/html");
+  return accept.includes("text/html") || isPreviewBot(request);
 }
 
 function offlineResponse(request, url) {
   if (wantsHTML(request, url)) {
+    // Link-preview crawlers (e.g., LinkedInBot) refuse to render previews on 5xx,
+    // so return 200 with Open Graph tags to preview bots while keeping 503 for browsers.
+    const status = isPreviewBot(request) ? 200 : 503;
     return new Response(OFFLINE_HTML, {
-      status: 503,
+      status,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "no-store, no-cache, must-revalidate",

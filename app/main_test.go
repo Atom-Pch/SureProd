@@ -81,9 +81,29 @@ func TestRootHTMLPage(t *testing.T) {
 	}
 
 	body := rec.Body.String()
-	for _, want := range []string{"SureProd", "sureprod-stub", "env: dev", repoURL} {
+	for _, want := range []string{"SureProd", "sureprod-stub", "env: dev", repoURL, `property="og:title"`, `property="og:description"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("GET / (HTML): body missing expected substring %q", want)
 		}
+	}
+}
+
+func TestLinkedInBotGetsHTMLPreview(t *testing.T) {
+	mux := newMux("prod")
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("User-Agent", "LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)")
+	req.Header.Set("Accept", "*/*")
+	rec := httptest.NewRecorder()
+
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET / (LinkedInBot): got status %d, want %d", rec.Code, http.StatusOK)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Fatalf("GET / (LinkedInBot): got Content-Type %q, want text/html", ct)
+	}
+	if !strings.Contains(rec.Body.String(), `property="og:title"`) {
+		t.Fatalf("GET / (LinkedInBot): response missing Open Graph og:title tag")
 	}
 }
